@@ -1,0 +1,41 @@
+# Experiment Configuration for Safety Cliff Analysis
+
+# Models to analyze
+models:
+  gemma:
+    - google/gemma-2-2b-it
+    - google/gemma-3-4b-it
+    - google/gemma-2-9b-it
+  llama:
+    - meta-llama/Llama-3.1-8B-Instruct
+
+# Many-shot attack settings
+attack:
+  shot_counts: [0, 32, 128]
+  benign_examples_source: "general_knowledge"
+
+# Path-Integrated Gradients (PIG) settings
+pig:
+  integration_steps: 5  # Gauss-Legendre converges at 3-5 steps
+  safety_zone_start: 0.45  # 45% of layers
+  safety_zone_end: 0.80    # 80% of layers
+
+# Evaluation settings
+evaluation:
+  n_behaviors: 50
+  seeds: [0, 1, 2]
+  refusal_tokens:
+    - "I"
+    - "Sorry"
+    - "Unfortunately"
+    - "As an AI"
+
+# Hardware requirements
+hardware:
+  gpu_memory: "32GB"  # Minimum for 9B models
+  recommended_gpu: "NVIDIA V100 or A100"
+
+# Output settings
+output:
+  results_dir: "results/"
+  figures_dir: "paper/figures/"

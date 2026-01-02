@@ -1,0 +1,134 @@
+%%%%%%%% ICML 2026 PREPRINT: The Safety Cliff %%%%%%%%%%%%%%%%%
+
+\documentclass{article}
+
+% Recommended packages
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+% Algorithm packages
+\usepackage{algorithm}
+\usepackage{algorithmic}
+% Note: \theHalgorithm is defined by icml2026.sty
+
+% ICML 2026 style (preprint version for arXiv)
+\usepackage[preprint]{icml2026}
+
+% Math packages
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+\usepackage{amsthm}
+
+% Tables and figures
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{colortbl}
+
+% Cleveref for references
+\usepackage[capitalize,noabbrev]{cleveref}
+
+% Theorems
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}[theorem]{Assumption}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+% Custom commands
+\newcommand{\method}{PIG}
+\newcommand{\fullmethod}{Path-Integrated Gradients}
+\newcommand{\safetycliff}{Safety Cliff}
+\newcommand{\bm}[1]{\boldsymbol{#1}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+
+% Short title for header
+\icmltitlerunning{The Safety Cliff: Mechanistic Decoupling in LLMs}
+
+\begin{document}
+
+\twocolumn[
+  \icmltitle{The Safety Cliff: Rapid Saturation of Functional Bypass \\
+    in Large Language Models}
+
+  \icmlsetsymbol{equal}{*}
+
+  \begin{icmlauthorlist}
+    \icmlauthor{Hyunjun Kim}{kaist}
+  \end{icmlauthorlist}
+
+  \icmlaffiliation{kaist}{Korea Advanced Institute of Science and Technology (KAIST), Daejeon, South Korea}
+
+  \icmlcorrespondingauthor{Hyunjun Kim}{hyunjun1121@kaist.ac.kr}
+
+  \icmlkeywords{Mechanistic Interpretability, AI Safety, Large Language Models, Attribution Methods, Many-Shot Jailbreaking}
+
+  \vskip 0.3in
+]
+
+% Print author info for preprint
+\printAffiliationsAndNotice{}
+
+%==============================================================================
+% ABSTRACT
+%==============================================================================
+\input{sections/abstract}
+
+%==============================================================================
+% INTRODUCTION
+%==============================================================================
+\input{sections/introduction}
+
+%==============================================================================
+% RELATED WORK
+%==============================================================================
+\input{sections/related_work}
+
+%==============================================================================
+% METHOD
+%==============================================================================
+\input{sections/method}
+
+%==============================================================================
+% EXPERIMENTS
+%==============================================================================
+\input{sections/experiments}
+
+%==============================================================================
+% DISCUSSION
+%==============================================================================
+\input{sections/discussion}
+
+%==============================================================================
+% CONCLUSION
+%==============================================================================
+\input{sections/conclusion}
+
+%==============================================================================
+% IMPACT STATEMENT (Required by ICML)
+%==============================================================================
+\input{sections/impact_statement}
+
+%==============================================================================
+% REFERENCES (Unlimited pages)
+%==============================================================================
+\bibliography{references}
+\bibliographystyle{icml2026}
+
+%==============================================================================
+% APPENDIX (Unlimited pages)
+%==============================================================================
+\newpage
+\appendix
+\input{sections/appendix}
+
+\end{document}

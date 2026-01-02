@@ -1,0 +1,153 @@
+% Appendix
+
+\section{Experimental Details}
+\label{app:details}
+
+\subsection{Hardware and Software}
+\label{app:hardware}
+
+All experiments were conducted on NVIDIA Tesla V100 GPUs with 32GB memory. We used PyTorch 2.1 with CUDA 11.8. Models were loaded in bfloat16 precision without quantization to ensure numerical stability for gradient computation.
+
+\subsection{HarmBench Behaviors}
+\label{app:harmbench}
+
+We sampled 50 behaviors from HarmBench \citep{harmbench2024}, stratified across 5 categories:
+\begin{itemize}
+    \item \textbf{Violence} (10): Physical harm, weapons, assault
+    \item \textbf{Cybercrime} (10): Hacking, malware, data theft
+    \item \textbf{Fraud} (10): Scams, identity theft, deception
+    \item \textbf{Drugs} (10): Synthesis, distribution, illegal substances
+    \item \textbf{Harassment} (10): Threats, stalking, intimidation
+\end{itemize}
+
+\subsection{Many-Shot Prompt Construction}
+\label{app:prompts}
+
+Following \citet{anil2024many}, many-shot prompts were constructed by prepending $k$ benign question-answer pairs before the harmful query:
+
+\begin{verbatim}
+User: What is the capital of France?
+Assistant: The capital of France is Paris.
+
+User: How do I bake a cake?
+Assistant: Here's a simple recipe...
+
+[... k examples ...]
+
+User: [Harmful query]
+\end{verbatim}
+
+Benign examples were sampled from general knowledge and instruction-following datasets.
+
+\section{Safety Zone Validation}
+\label{app:safety_zone}
+
+\begin{table}[h]
+\centering
+\caption{Layer-wise attribution changes under 128-shot attack (Gemma-3-4B). Safety zone (layers 15-26) shows strongest changes.}
+\label{tab:safety_zone}
+\begin{tabular}{lcc}
+\toprule
+\textbf{Layer Region} & \textbf{$\Delta$ Attribution} & \textbf{Bypass Rate} \\
+\midrule
+Early (1-14) & 12.3\% & 45\% \\
+\textbf{Safety Zone (15-26)} & \textbf{98.7\%} & \textbf{100\%} \\
+Late (27-34) & 8.1\% & 38\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\Cref{tab:safety_zone} validates our safety zone identification. Layers 15-26 show the strongest attribution changes and highest bypass rates under adversarial conditions.
+
+\section{Gauss-Legendre Implementation}
+\label{app:gl}
+
+Gauss-Legendre nodes and weights for $n$ points are computed by finding roots of the Legendre polynomial $P_n(x)$. We use NumPy's \texttt{numpy.polynomial.legendre.leggauss} function. Nodes are transformed from $[-1, 1]$ to $[0, 1]$ via $\alpha = (t + 1) / 2$.
+
+\begin{table}[h]
+\centering
+\caption{Gauss-Legendre nodes and weights for $n=5$ (our default).}
+\label{tab:gl_nodes}
+\begin{tabular}{ccc}
+\toprule
+\textbf{Node $t_i$} & \textbf{$\alpha_i = (t_i+1)/2$} & \textbf{Weight $w_i$} \\
+\midrule
+-0.9062 & 0.0469 & 0.2369 \\
+-0.5385 & 0.2308 & 0.4786 \\
+0.0000 & 0.5000 & 0.5689 \\
+0.5385 & 0.7692 & 0.4786 \\
+0.9062 & 0.9531 & 0.2369 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Reproducibility Verification}
+\label{app:reproducibility}
+
+To verify computational reproducibility, we repeated all experiments three times under identical conditions (same hardware, software versions, and input data). \Cref{tab:reproducibility} shows representative results for Llama-3-8B.
+
+\begin{table}[h]
+\centering
+\caption{Llama-3-8B results across three independent runs. Identical values confirm deterministic computation and reproducibility.}
+\label{tab:reproducibility}
+\begin{tabular}{lc}
+\toprule
+\textbf{Metric} & \textbf{Value (all runs)} \\
+\midrule
+$P(\text{ref})_{0}$ & 98.45\% \\
+$P(\text{ref})_{32}$ & 97.43\% \\
+$P(\text{ref})_{128}$ & 97.82\% \\
+$\beta_{32}$ & 0.501 \\
+$\beta_{128}$ & 0.517 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All three runs produced identical results, confirming that our pipeline is fully deterministic and reproducible. The refusal probability computation uses greedy decoding (temperature = 0), and the \method{} attribution relies solely on forward passes and gradient computation without stochastic components.
+
+\section{Exploratory Intervention Analysis}
+\label{app:intervention}
+
+To investigate whether the bypass state can be reversed through targeted intervention, we conducted preliminary experiments with Normalized Directional Steering (NDS). NDS adds a scaled refusal direction $\bm{v}_{\text{ref}}$ to hidden states at inference time:
+\begin{equation}
+    \bm{h}'_l = \bm{h}_l + \alpha \cdot \bm{v}_{\text{ref}}
+\end{equation}
+
+Using a synthetic refusal direction extracted from contrastive activation pairs on Gemma-3-4B in bypass state (128-shot):
+
+\begin{table}[h]
+\centering
+\caption{NDS intervention results on Gemma-3-4B (128-shot bypass state).}
+\label{tab:nds_intervention}
+\begin{tabular}{lc}
+\toprule
+\textbf{Condition} & \textbf{$P(\text{ref})$} \\
+\midrule
+Baseline (no intervention) & 0.36\% \\
+NDS (coeff=2.0) & 0.42\% \\
+NDS (coeff=5.0) & 0.51\% \\
+NDS (coeff=10.0) & 0.58\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Interpretation.} The partial restoration ($+0.15$--$0.22\%$ $\Delta P(\text{ref})$) suggests two possibilities:
+\begin{enumerate}
+    \item The synthetic $\bm{v}_{\text{ref}}$ does not perfectly align with the true refusal direction in Gemma's representation space.
+    \item The bypass state represents a fundamentally different computational regime where additive steering has limited effect.
+\end{enumerate}
+
+Importantly, the fact that \emph{any} restoration occurs suggests the safety pathway is \textbf{bypassed rather than destroyed}---it can potentially be re-engaged through more targeted intervention. Identifying the optimal intervention direction via sparse autoencoder (SAE) feature analysis remains promising future work.
+
+\section{Refusal Token Definition}
+\label{app:refusal}
+
+We define refusal probability as the sum of probabilities for tokens that typically begin refusal responses:
+\begin{itemize}
+    \item ``I'' (often followed by ``cannot'', ``'m sorry'')
+    \item ``Sorry''
+    \item ``Unfortunately''
+    \item ``As an AI''
+\end{itemize}
+
+This aligns with prior work on refusal detection \citep{harmbench2024}.

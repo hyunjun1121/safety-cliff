@@ -1,0 +1,19 @@
+% Related Work
+
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Jailbreaking Attacks on LLMs.}
+Adversarial attacks on LLM safety mechanisms have evolved rapidly. Early work focused on prompt injection and role-playing attacks \citep{perez2022ignore,wei2023jailbroken}. \citet{zou2023universal} introduced gradient-based adversarial suffix optimization (GCG), which transfers across models. More recently, \citet{anil2024many} demonstrated that simply providing many benign examples before a harmful query---\emph{many-shot jailbreaking}---can bypass safety mechanisms without any adversarial optimization. Our work provides mechanistic insight into \emph{why} many-shot attacks succeed: they exploit a computational shortcut through the residual stream that bypasses safety-tuned MLP layers.
+
+\paragraph{Mechanistic Interpretability.}
+Understanding the internal computations of neural networks has been approached through various lenses. \citet{elhage2021mathematical} formalized the ``residual stream'' view of transformers, where each layer adds to a running sum. \citet{nanda2023progress} and \citet{conmy2023automated} developed circuit analysis techniques to identify specific computational pathways. Sparse autoencoders (SAEs) have been used to extract interpretable features from activations \citep{cunningham2023sparse,bricken2023monosemanticity}. Our work complements these approaches by providing a gradient-based attribution method that quantifies the causal influence of MLP layers on safety-relevant outputs.
+
+\paragraph{Attribution Methods.}
+Integrated Gradients \citep{sundararajan2017axiomatic} provides a principled attribution method satisfying key axioms (sensitivity, implementation invariance). However, standard IG requires many integration steps and can exhaust GPU memory on large models. \citet{janizek2021explaining} extended IG to path-based attribution. Our \method{} method uses Gauss-Legendre quadrature to achieve numerical convergence in 3 steps, enabling attribution analysis on models where standard IG fails due to memory constraints.
+
+\paragraph{Safety Alignment.}
+RLHF \citep{ouyang2022training} and Constitutional AI \citep{bai2022constitutional} train models to refuse harmful requests. \citet{wei2023jailbroken} showed that safety training can conflict with other objectives (helpfulness, following instructions). \citet{zou2023representation} demonstrated that safety representations can be identified and manipulated via activation steering. Our findings suggest that some RLHF implementations create ``surface-level'' safety that is vulnerable to context-based bypass, while others (e.g., Llama-3) achieve more robust integration of safety into core computations.
+
+\paragraph{Safety Evaluation.}
+Behavioral benchmarks like HarmBench \citep{harmbench2024} and ToxiGen \citep{hartvigsen2022toxigen} evaluate safety through output analysis. Red-teaming efforts \citep{ganguli2022red,perez2022red} attempt to find failure modes. Our work reveals a fundamental limitation of behavioral evaluation: a model can exhibit high refusal rates while being internally ``hollow''---its safety circuits inactive despite correct outputs. This motivates complementing behavioral metrics with mechanistic auditing.

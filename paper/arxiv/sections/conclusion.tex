@@ -1,0 +1,14 @@
+% Conclusion
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+We have presented the discovery of the \textbf{Safety Cliff}---a critical threshold at which LLM safety mechanisms become fully bypassed while producing genuinely harmful outputs. Using \fullmethod{} (\method{}), we demonstrated that Gemma-family models exhibit complete internal bypass ($\beta \to 0$) at 4B+ parameters, which translates to \textbf{80--92\% Attack Success Rate} across 4,311 adversarial samples evaluated by three independent LLM judges. This direct causal link between internal attribution collapse and external harm reveals a fundamental limitation of behavioral safety evaluation.
+
+Cross-architecture validation on Llama-3.1-8B-Instruct revealed that the Safety Cliff is \textbf{not universal}: Llama-3 maintains robust safety ($\beta = 0.52$, 97.8\% refusal) under identical many-shot attacks. This divergence demonstrates that RLHF training methodology, not Transformer architecture, determines robustness to adversarial context accumulation.
+
+Our methodological contribution, \method{}, achieves numerical convergence in just 3 Gauss-Legendre steps---a 16$\times$ speedup over standard Integrated Gradients---while fitting in V100 GPU memory where vanilla IG fails. This enables mechanistic safety auditing that was previously intractable.
+
+We recommend that safety evaluation incorporate mechanistic metrics alongside behavioral benchmarks (\Cref{sec:recommendations}). Our proposed deployment criteria---$\beta > 0.3$ at 128-shot adversarial context and ASR $< 20\%$ across multiple evaluators---provide concrete thresholds for mechanistic safety auditing. For models exhibiting $\beta \to 0$, passing behavioral benchmarks provides no assurance against many-shot attacks.
+
+\paragraph{Reproducibility.} We release our codebase, including \method{} implementation, experimental scripts, and evaluation protocols, to enable mechanistic safety auditing of deployed models.

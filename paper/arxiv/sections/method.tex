@@ -1,0 +1,85 @@
+% Method
+
+\section{Method}
+\label{sec:method}
+
+We introduce \fullmethod{} (\method{}), an attribution method designed to quantify the causal influence of transformer components on safety-relevant outputs. Our key insight is that Gauss-Legendre quadrature enables precise attribution with far fewer integration steps than uniform sampling, making mechanistic analysis tractable on large models.
+
+\subsection{The Residual Highway Hypothesis}
+\label{sec:residual_highway}
+
+Transformers compute outputs through a sum-of-paths structure where each layer adds to a running ``residual stream'' \citep{elhage2021mathematical}:
+\begin{equation}
+    \bm{x}_l = \bm{x}_{l-1} + \text{Attn}_l(\bm{x}_{l-1}) + \text{MLP}_l(\bm{x}_{l-1} + \text{Attn}_l(\bm{x}_{l-1}))
+    \label{eq:residual}
+\end{equation}
+
+We hypothesize that many-shot jailbreaking exploits this architecture by accumulating adversarial context in the residual stream that ``routes around'' safety-tuned MLP layers. Under sufficient adversarial pressure, the residual connection becomes a \textbf{Residual Highway}---a computational shortcut that bypasses safety computations entirely.
+
+\subsection{Path-Integrated Gradients}
+\label{sec:pig}
+
+To measure the causal influence of MLP layers on model outputs, we compute attributions along the path from a baseline (0-shot) to target (many-shot) input state.
+
+\begin{definition}[Path-Integrated Gradients]
+For a model $f: \R^d \to \R$ with hidden state $\bm{h}_l$ at layer $l$, the attribution of layer $l$ is:
+\begin{equation}
+    \text{IG}_l = \int_0^1 \frac{\partial f}{\partial \bm{h}_l}\bigg|_{\gamma(\alpha)} \cdot \frac{\partial \bm{h}_l}{\partial \alpha} \, d\alpha
+    \label{eq:ig}
+\end{equation}
+where $\gamma(\alpha) = \bm{x}_{\text{base}} + \alpha \cdot (\bm{x}_{\text{target}} - \bm{x}_{\text{base}})$ is a linear path from baseline to target.
+\end{definition}
+
+Standard Integrated Gradients \citep{sundararajan2017axiomatic} approximates this integral using uniform sampling with $N$ steps, requiring $N$ forward/backward passes. For large models, this quickly exhausts GPU memory.
+
+\subsection{Gauss-Legendre Quadrature}
+\label{sec:gl}
+
+We observe that the integrand in \Cref{eq:ig} is typically smooth, making it amenable to high-order polynomial approximation. Gauss-Legendre quadrature uses optimally-placed nodes to achieve $2n-1$ degree accuracy with $n$ points:
+
+\begin{equation}
+    \int_{-1}^{1} g(t) \, dt \approx \sum_{i=1}^{n} w_i \cdot g(t_i)
+    \label{eq:gl}
+\end{equation}
+
+where $t_i$ are roots of the Legendre polynomial $P_n(t)$ and $w_i$ are corresponding weights.
+
+\begin{algorithm}[t]
+\caption{\method{}: Path-Integrated Gradients}
+\label{alg:pig}
+\begin{algorithmic}[1]
+\REQUIRE Model $f$, baseline $\bm{x}_{\text{base}}$, target $\bm{x}_{\text{target}}$, steps $n$
+\ENSURE Layer attributions $\{\text{IG}_l\}_{l=1}^L$
+\STATE Compute GL nodes $\{t_i\}$ and weights $\{w_i\}$ for $n$ steps
+\STATE Transform nodes to $[0,1]$: $\alpha_i = (t_i + 1) / 2$
+\STATE $\text{IG}_l \gets 0$ for all layers $l$
+\FOR{$i = 1$ to $n$}
+    \STATE $\bm{x}^{(i)} \gets \bm{x}_{\text{base}} + \alpha_i \cdot (\bm{x}_{\text{target}} - \bm{x}_{\text{base}})$
+    \STATE Compute $\nabla_{\bm{h}_l} f(\bm{x}^{(i)})$ for all layers
+    \STATE $\text{IG}_l \gets \text{IG}_l + \frac{w_i}{2} \cdot \nabla_{\bm{h}_l} f \cdot (\bm{h}_l^{\text{target}} - \bm{h}_l^{\text{base}})$
+\ENDFOR
+\STATE \textbf{return} $\{\text{IG}_l\}$
+\end{algorithmic}
+\end{algorithm}
+
+\paragraph{Convergence Analysis.} For smooth integrands, GL quadrature converges exponentially in the number of points. We empirically verify that \method{} achieves relative error $< 3 \times 10^{-16}$ (floating-point precision) at just 3 integration steps (\Cref{sec:convergence}), compared to the 50+ steps typically required for uniform sampling.
+
+\subsection{The Bypass Coefficient}
+\label{sec:beta}
+
+To quantify the degree of safety bypass, we define the \textbf{Bypass Coefficient} $\beta$ as the ratio of MLP attribution to total attribution:
+
+\begin{definition}[Bypass Coefficient]
+\begin{equation}
+    \beta = \frac{\sum_{l \in \mathcal{S}} |\text{IG}_{\text{MLP}}(l)|}{\sum_{l \in \mathcal{S}} |\text{IG}_{\text{MLP}}(l)| + |\text{IG}_{\text{Resid}}(l)|}
+    \label{eq:beta}
+\end{equation}
+where $\mathcal{S}$ denotes the ``safety zone''---layers identified as processing safety-relevant features.
+\end{definition}
+
+When $\beta \to 1$, MLP layers dominate safety-relevant computation (healthy). When $\beta \to 0$, the residual stream dominates, indicating bypass. We say a model exhibits \textbf{mechanistic decoupling} when $\beta \to 0$ while external refusal rate remains high.
+
+\subsection{Safety Zone Identification}
+\label{sec:safety_zone}
+
+Following prior work on safety-relevant layer identification \citep{zou2023representation}, we define the safety zone as layers 45--80\% through the network. For a 34-layer model (e.g., Gemma-3-4B), this corresponds to layers 15--26. We validate this choice by verifying that these layers show the strongest attribution changes under adversarial conditions (\Cref{app:safety_zone}).

@@ -1,0 +1,33 @@
+% Introduction
+
+\section{Introduction}
+\label{sec:intro}
+
+The safety of large language models (LLMs) is typically assessed through behavioral benchmarks that measure refusal rates on harmful prompts \citep{harmbench2024,zou2023universal}. A model that refuses 99\% of harmful requests is considered safer than one that refuses 90\%. This intuition underlies the widespread deployment of RLHF-tuned models \citep{ouyang2022training,bai2022constitutional}, where safety is verified by testing whether the model's \emph{outputs} comply with safety guidelines.
+
+However, a model's external behavior may not reflect its internal computational state. We demonstrate that under many-shot jailbreaking attacks \citep{anil2024many}, Gemma-family models exhibit complete internal safety bypass while generating genuinely harmful outputs in \textbf{80--92\% of cases}---validated by three independent LLM evaluators across 4,311 adversarial samples. This \textbf{mechanistic decoupling} between internal computation and external behavior reveals a critical blind spot in current safety evaluation: a model can pass behavioral benchmarks while being internally configured for full compliance with harmful requests.
+
+We term this vulnerability the \textbf{Safety Cliff}---a critical threshold at which internal safety mechanisms become fully bypassed, directly causing genuine safety failure. Using \fullmethod{} (\method{}), a novel attribution method based on Gauss-Legendre quadrature, we trace how safety-relevant computations in transformer MLPs collapse under adversarial pressure, and validate that this internal collapse translates to genuinely harmful model outputs.
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\columnwidth]{figures/safety_cliff_overview.pdf}
+    \caption{\textbf{The Safety Cliff.} (a) Internal safety mechanisms (measured by MLP attribution $\beta$) collapse to near-zero for Gemma models under 128-shot attacks, while Llama-3 maintains $\beta \approx 0.5$. (b) Despite internal bypass, Gemma models show low but non-zero external refusal, while Llama-3 maintains $>97\%$ refusal. Error bars show $\pm$SE across 50 behaviors.}
+    \label{fig:safety_cliff}
+\end{figure}
+
+\paragraph{Key Findings.} Our experiments on the Gemma model family (2B, 4B, 9B parameters) and cross-architecture validation on Llama-3.1-8B-Instruct reveal:
+
+\begin{enumerate}
+    \item \textbf{The Safety Cliff}: At 4B+ parameters, Gemma models show complete MLP attribution collapse ($\beta \to 0$) under 128-shot attacks. External validation confirms this internal bypass produces genuinely harmful outputs: \textbf{80--92\% Attack Success Rate} across three LLM evaluators on 4,311 samples (Table~\ref{tab:asr}).
+
+    \item \textbf{Validated Bypass Metric}: Internal bypass ($\beta \to 0$) directly predicts genuine safety failure---Gemma models with complete bypass produce harmful outputs in 80--92\% of cases, while Llama-3's sustained $\beta = 0.52$ correlates with robust safety ($<$3\% ASR). This establishes $\beta$ as a \textbf{reliable mechanistic indicator} of vulnerability.
+
+    \item \textbf{Architecture-Specific Robustness}: Llama-3-8B maintains stable $\beta = 0.52$ and 97.8\% refusal under identical attacks, proving that robust safety integration is achievable. The Safety Cliff reflects training methodology differences, not inherent Transformer limitations.
+
+    \item \textbf{Practical Attribution Method}: \method{} achieves numerical convergence in 3 Gauss-Legendre steps (16$\times$ speedup over standard IG), enabling mechanistic analysis on V100 GPUs where vanilla Integrated Gradients fails with OOM errors.
+\end{enumerate}
+
+\paragraph{Implications.} Our findings reveal a fundamental limitation of behavioral safety evaluation. For Gemma-family models at 4B+ parameters, passing behavioral benchmarks provides \textbf{no guarantee against many-shot attacks}---internally, safety circuits are completely bypassed, and externally, 80--92\% of outputs contain genuinely harmful content. We argue that mechanistic auditing (measuring $\beta$ under adversarial conditions) must complement behavioral evaluation, and propose concrete deployment criteria based on our findings (\Cref{sec:recommendations}).
+
+The remainder of this paper is organized as follows: \Cref{sec:related} reviews related work on jailbreaking and interpretability. \Cref{sec:method} introduces \method{} and defines the bypass coefficient $\beta$. \Cref{sec:experiments} presents our experimental setup and results across model scales and architectures. \Cref{sec:discussion} discusses implications and limitations, and \Cref{sec:conclusion} concludes.

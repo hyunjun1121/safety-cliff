@@ -1,0 +1,88 @@
+% Discussion
+
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Why the Safety Cliff Exists}
+\label{sec:why_cliff}
+
+The Safety Cliff emerges from the interaction of three factors:
+
+\paragraph{RLHF Surface Optimization.} RLHF optimizes for output-level refusal, not internal circuit robustness. A model can learn to refuse harmful requests by routing through any computational pathway that produces refusal tokens. If this pathway is not robust to distributional shift, it can be bypassed.
+
+\paragraph{Residual Stream Capacity.} Larger models have higher-capacity residual streams that can accumulate and propagate adversarial context. The many-shot attack provides sufficient signal for the residual stream to ``route around'' safety computations in MLP layers.
+
+\paragraph{Adversarial Context Accumulation.} Each benign example in a many-shot prompt contributes to a context representation that is increasingly distant from the safety-tuned distribution. At sufficient context length, the model's computation shifts to a regime where safety MLPs are no longer causally relevant.
+
+\subsection{Why Llama-3 Resists}
+\label{sec:why_llama}
+
+The stark contrast between Gemma and Llama-3 suggests that \textbf{training methodology}, not Transformer architecture, determines robustness \citep{grattafiori2024llama3}. We hypothesize several factors:
+
+\begin{enumerate}
+    \item \textbf{RLHF Reward Model Training}: Llama-3's reward model may have been trained with more diverse adversarial examples, including many-shot contexts.
+
+    \item \textbf{Instruction Tuning Scale}: Meta's instruction tuning dataset may embed safety representations at multiple layers, rather than concentrating them in a narrow ``safety zone.''
+
+    \item \textbf{Multi-Stage Safety Training}: Llama-3 may employ additional post-RLHF safety fine-tuning that reinforces safety representations against adversarial degradation.
+\end{enumerate}
+
+\paragraph{Future Work.} Direct mechanistic comparison of Llama-3 and Gemma safety circuit topology using \method{} would identify which training features confer robustness.
+
+\subsection{Implications for Safety Evaluation}
+\label{sec:implications}
+
+Our findings have immediate implications for how LLM safety is assessed:
+
+\paragraph{Behavioral Benchmarks May Be Insufficient.} Our results suggest that a model passing safety evaluations with high refusal rates may still have internally bypassed safety circuits. Output metrics alone may not detect this ``hollow safety'' for certain model families.
+
+\paragraph{Mechanistic Auditing is Necessary.} Models at 4B+ parameters should undergo \method{} analysis under adversarial conditions. We propose the following deployment criteria:
+\begin{itemize}
+    \item $\beta > 0.1$ at 128 shots (attribution persistence)
+    \item Layer-wise Jacobian stability across shot counts
+    \item Cross-distribution robustness testing
+\end{itemize}
+
+\paragraph{The 4B Threshold.} For Gemma-family models, 4B parameters represents a critical threshold beyond which behavioral metrics become unreliable. This threshold may vary by architecture and training methodology.
+
+\subsection{Recommendations for Practitioners}
+\label{sec:recommendations}
+
+Our findings motivate concrete changes to safety evaluation practices:
+
+\paragraph{1. Mechanistic Auditing.} Behavioral refusal rates alone are insufficient for safety certification. We recommend computing $\beta$ under adversarial conditions (128+ shot contexts) before deployment. Models with $\beta < 0.1$ under adversarial pressure should not pass safety review regardless of their refusal rate on standard benchmarks.
+
+\paragraph{2. Multi-Evaluator ASR Testing.} Use multiple LLM evaluators with standardized rubrics (e.g., StrongREJECT) to assess actual output harmfulness, not just refusal behavior. Our results show that evaluator agreement on harmful content (80--92\% ASR across three evaluators) provides robust evidence of genuine safety failure.
+
+\paragraph{3. Architecture-Aware Evaluation.} Our cross-architecture comparison demonstrates that training methodology significantly impacts robustness. Llama-3's maintained $\beta \approx 0.5$ under attack indicates that some RLHF approaches achieve deeper safety integration than others. Practitioners should consider architecture-specific vulnerability profiles when selecting models for deployment.
+
+\paragraph{4. Deployment Criteria.} Based on our findings, we propose the following minimum requirements for safety-critical deployment:
+\begin{itemize}
+    \item $\beta > 0.3$ at 128-shot adversarial context
+    \item ASR $< 20\%$ across multiple independent evaluators
+    \item Consistent safety behavior across all harm categories
+    \item Cross-distribution robustness (not just in-distribution refusal)
+\end{itemize}
+
+\subsection{Attention vs MLP Attribution}
+\label{sec:attn_vs_mlp}
+
+The Residual Highway hypothesis predicts that \textbf{only MLP layers} collapse under many-shot attack, while attention layers remain engaged. Our $\beta$ metric focuses on MLP attribution. A complete test would require computing:
+\begin{equation}
+    \beta_{\text{attn}} = \frac{\sum_l |IG_{\text{attn}}(l)|}{\sum_l |IG_{\text{resid}}(l)|}
+\end{equation}
+
+If $\beta_{\text{MLP}} \to 0$ while $\beta_{\text{attn}}$ remains stable, this would support the Residual Highway hypothesis---that the model routes around MLP safety processing via attention and residual connections. Preliminary analysis of activation norms suggests MLP outputs decrease proportionally more than attention outputs under many-shot conditions, but rigorous path-integrated attribution for attention layers remains future work.
+
+\subsection{Limitations}
+\label{sec:limitations}
+
+\paragraph{Model Family Scope.} We analyze Gemma (3 scales) and Llama-3 (1 scale). Additional architectures (Mistral, Qwen) remain untested. The Safety Cliff threshold may vary across families.
+
+\paragraph{Causal Evidence for $\beta$.} While $\beta$ correlates strongly with bypass state (and we validate this correlation via external ASR measurement), direct causal manipulation of $\beta$ remains preliminary (\Cref{app:intervention}). A more rigorous causal test would require identifying the true refusal direction via sparse autoencoder feature analysis.
+
+\paragraph{Attention Attribution.} We focus on MLP attribution. Computing attention layer path-integrated gradients would provide a more complete picture of the bypass mechanism.
+
+\paragraph{Attack Generalization.} We focus on many-shot jailbreaking. Other attack vectors (adversarial suffixes, fine-tuning) may produce different mechanistic signatures.
+
+\paragraph{Temporal Stability.} Experiments were conducted at a single point in time. Model updates or continued training could affect the Safety Cliff threshold.

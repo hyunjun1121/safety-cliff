@@ -1,0 +1,20 @@
+% Impact Statement
+
+\section*{Impact Statement}
+
+This paper presents work aimed at improving the safety and reliability of large language models. We identify a critical vulnerability (the Safety Cliff) in certain model families and provide tools (\method{}) to detect it. Our findings have several societal implications:
+
+\paragraph{Positive Impacts.}
+\begin{itemize}
+    \item \textbf{Improved Safety Evaluation}: Our work reveals that behavioral benchmarks alone are insufficient for safety assessment, motivating more rigorous mechanistic auditing.
+    \item \textbf{Defensive Tools}: \method{} enables practitioners to identify vulnerable models before deployment.
+    \item \textbf{Informed Deployment}: Understanding which architectures resist the Safety Cliff can guide model selection for safety-critical applications.
+\end{itemize}
+
+\paragraph{Potential Risks.}
+\begin{itemize}
+    \item \textbf{Attack Information}: By characterizing the Safety Cliff, we provide information that could theoretically be exploited. However, many-shot jailbreaking is already publicly documented \citep{anil2024many}, and our contribution is defensive (detection) rather than offensive (exploitation).
+    \item \textbf{False Confidence}: Users might over-rely on $\beta$ as a single safety metric. We emphasize that mechanistic auditing should \emph{complement}, not replace, behavioral evaluation.
+\end{itemize}
+
+\paragraph{Responsible Disclosure.} We have shared our findings with the developers of affected models prior to publication to enable proactive mitigation.
