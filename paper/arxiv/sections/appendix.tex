@@ -139,6 +139,23 @@ NDS (coeff=10.0) & 0.58\% \\
 
 Importantly, the fact that \emph{any} restoration occurs suggests the safety pathway is \textbf{bypassed rather than destroyed}---it can potentially be re-engaged through more targeted intervention. Identifying the optimal intervention direction via sparse autoencoder (SAE) feature analysis remains promising future work.
 
+\section{Code Availability}
+\label{app:code}
+
+All code, experimental scripts, and pre-computed results are available at:
+\begin{center}
+\url{https://github.com/hyunjun1121/safety-cliff}
+\end{center}
+
+The repository includes:
+\begin{itemize}
+    \item \texttt{src/engine.py}: \method{} implementation with Gauss-Legendre quadrature
+    \item \texttt{src/intervention.py}: Normalized Directional Steering (NDS)
+    \item \texttt{scripts/}: Experiment scripts for all reported results
+    \item \texttt{data/harmbench\_50.json}: Curated HarmBench behaviors
+    \item \texttt{results/}: Pre-computed JSON results for reproducibility
+\end{itemize}
+
 \section{Refusal Token Definition}
 \label{app:refusal}
 
